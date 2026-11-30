@@ -19,5 +19,20 @@ pipeline {
                 }
             }
         }
+        stage('SonarQube Analysis') {
+            steps {
+                dir('backend') {
+                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                        sh '''
+                            mvn clean package -DskipTests sonar:sonar \
+                              -Dsonar.projectKey=Amine-Arfaoui-backend \
+                              -Dsonar.projectName=Amine-Arfaoui-backend \
+                              -Dsonar.host.url=http://localhost:9000 \
+                              -Dsonar.token=$SONAR_TOKEN
+                        '''
+                    }
+                }
+            }
+        }
     }
 }
