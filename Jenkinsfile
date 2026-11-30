@@ -8,6 +8,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -17,7 +18,7 @@ pipeline {
         stage('Build Maven') {
             steps {
                 dir('backend') {
-                    sh 'mvn compile'
+                    sh 'mvn clean install'
                 }
             }
         }
@@ -25,10 +26,12 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 dir('backend') {
-                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                    withCredentials([string(
+                        credentialsId: 'sonar-token',
+                        variable: 'SONAR_TOKEN'
+                    )]) {
                         sh '''
-                            mvn clean package -DskipTests \
-                              org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                            mvn sonar:sonar \
                               -Dsonar.projectKey=Amine-Arfaoui-backend \
                               -Dsonar.projectName=Amine-Arfaoui-backend \
                               -Dsonar.host.url=http://localhost:9000 \
@@ -59,6 +62,34 @@ pipeline {
 
                         docker push \
                             "$DOCKERHUB_USERNAME/arfaouiamine-4ssa15-gestionprojets:latest"
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy with Docker Compose') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKERHUB_USERNAME',
+                    passwordVariable: 'DOCKERHUB_PASSWORD'
+                )]) {
+                    sh '''
+                        set +x
+                        trap 'docker logout || true' EXIT
+
+                        echo "$DOCKERHUB_PASSWORD" | docker login \
+                            -u "$DOCKERHUB_USERNAME" --password-stdin
+
+                        docker compose \
+                            -p devops-appgestiondesprojets \
+                            -f "$WORKSPACE/docker-compose.yml" \
+                            pull backend
+
+                        docker compose \
+                            -p devops-appgestiondesprojets \
+                            -f "$WORKSPACE/docker-compose.yml" \
+                            up -d --no-build backend
                     '''
                 }
             }
