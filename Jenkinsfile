@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -12,6 +13,7 @@ pipeline {
                 checkout scm
             }
         }
+
         stage('Build Maven') {
             steps {
                 dir('backend') {
@@ -19,6 +21,7 @@ pipeline {
                 }
             }
         }
+
         stage('SonarQube Analysis') {
             steps {
                 dir('backend') {
@@ -35,5 +38,31 @@ pipeline {
                 }
             }
         }
+
+        stage('Docker Build and Push') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKERHUB_USERNAME',
+                    passwordVariable: 'DOCKERHUB_PASSWORD'
+                )]) {
+                    sh '''
+                        set +x
+                        trap 'docker logout || true' EXIT
+
+                        echo "$DOCKERHUB_PASSWORD" | docker login \
+                            -u "$DOCKERHUB_USERNAME" --password-stdin
+
+                        docker build \
+                            -t "$DOCKERHUB_USERNAME/arfaouiamine-4ssa15-gestionprojets:latest" \
+                            ./backend
+
+                        docker push \
+                            "$DOCKERHUB_USERNAME/arfaouiamine-4ssa15-gestionprojets:latest"
+                    '''
+                }
+            }
+        }
     }
 }
+
