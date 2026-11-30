@@ -16,8 +16,7 @@ services:
       retries: 10
 
   backend:
-    build: ./backend
-    image: arfaouiamine-4ssa15-gestionprojets
+    image: amine52222/arfaouiamine-4ssa15-gestionprojets:latest
     container_name: spring-backend
     depends_on:
       mysql:
