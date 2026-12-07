@@ -1,13 +1,15 @@
 package tn.esprit.backend.service;
 
-import tn.esprit.backend.entity.Projet;
+import tn.esprit.backend.dto.ProjetRequestDto;
+import tn.esprit.backend.dto.ProjetResponseDto;
+import tn.esprit.backend.dto.ProjetUpdateDto;
 
 import java.util.List;
 
 public interface IProjetService {
-    Projet addProjet(Projet projet);
-    Projet updateProjet(Projet projet);
+    ProjetResponseDto addProjet(ProjetRequestDto projet);
+    ProjetResponseDto updateProjet(ProjetUpdateDto projet);
     void deleteProjet(Long id);
-    Projet getProjetById(Long id);
-    List<Projet> getAllProjets();
+    ProjetResponseDto getProjetById(Long id);
+    List<ProjetResponseDto> getAllProjets();
 }

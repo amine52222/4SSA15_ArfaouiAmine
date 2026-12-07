@@ -1,7 +1,14 @@
 package tn.esprit.backend.service.impl;
 
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import tn.esprit.backend.dto.EntrepriseReferenceResponseDto;
+import tn.esprit.backend.dto.EquipeRequestDto;
+import tn.esprit.backend.dto.EquipeResponseDto;
+import tn.esprit.backend.dto.EquipeUpdateDto;
 import tn.esprit.backend.entity.Entreprise;
 import tn.esprit.backend.entity.Equipe;
 import tn.esprit.backend.entity.Projet;
@@ -14,6 +21,7 @@ import java.util.List;
 
 @Service
 @AllArgsConstructor
+@Transactional
 public class EquipeServiceImpl implements IEquipeService {
 
     EquipeRepository equipeRepository;
@@ -21,48 +29,94 @@ public class EquipeServiceImpl implements IEquipeService {
     ProjetRepository projetRepository;
 
     @Override
-    public Equipe addEquipe(Equipe equipe) {
-        return equipeRepository.save(equipe);
+    public EquipeResponseDto addEquipe(EquipeRequestDto equipe) {
+        Equipe entity = new Equipe();
+        entity.setNom(equipe.nom());
+        entity.setSpecialite(equipe.specialite());
+        if (equipe.entreprise() != null) {
+            entity.setEntreprise(findEntreprise(equipe.entreprise().id()));
+        }
+        return toResponse(equipeRepository.save(entity));
     }
 
     @Override
-    public Equipe updateEquipe(Equipe equipe) {
-        return equipeRepository.save(equipe);
+    public EquipeResponseDto updateEquipe(EquipeUpdateDto equipe) {
+        Equipe existing = findEquipe(equipe.id());
+        existing.setNom(equipe.nom());
+        existing.setSpecialite(equipe.specialite());
+        if (equipe.entreprise() != null) {
+            existing.setEntreprise(findEntreprise(equipe.entreprise().id()));
+        }
+        return toResponse(equipeRepository.save(existing));
     }
 
     @Override
     public void deleteEquipe(Long id) {
-        equipeRepository.deleteById(id);
+        equipeRepository.delete(findEquipe(id));
     }
 
     @Override
-    public Equipe getEquipeById(Long id) {
-        return equipeRepository.findById(id).orElse(null);
+    public EquipeResponseDto getEquipeById(Long id) {
+        return toResponse(findEquipe(id));
     }
 
     @Override
-    public List<Equipe> getAllEquipes() {
-        return equipeRepository.findAll();
+    public List<EquipeResponseDto> getAllEquipes() {
+        return equipeRepository.findAll().stream()
+                .map(EquipeServiceImpl::toResponse)
+                .toList();
     }
 
     @Override
-    public List<Equipe> getEquipesByEntreprise(Long entrepriseId) {
-        return equipeRepository.findByEntrepriseId(entrepriseId);
+    public List<EquipeResponseDto> getEquipesByEntreprise(Long entrepriseId) {
+        return equipeRepository.findByEntrepriseId(entrepriseId).stream()
+                .map(EquipeServiceImpl::toResponse)
+                .toList();
     }
 
     @Override
-    public Equipe assignEquipeToEntreprise(Long equipeId, Long entrepriseId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Entreprise entreprise = entrepriseRepository.findById(entrepriseId).orElse(null);
+    public EquipeResponseDto assignEquipeToEntreprise(Long equipeId, Long entrepriseId) {
+        Equipe equipe = findEquipe(equipeId);
+        Entreprise entreprise = findEntreprise(entrepriseId);
         equipe.setEntreprise(entreprise);
-        return equipeRepository.save(equipe);
+        return toResponse(equipeRepository.save(equipe));
     }
 
     @Override
-    public Equipe assignEquipeToProjet(Long equipeId, Long projetId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Projet projet = projetRepository.findById(projetId).orElse(null);
-        equipe.getProjets().add(projet);
-        return equipeRepository.save(equipe);
+    public EquipeResponseDto assignEquipeToProjet(Long equipeId, Long projetId) {
+        Equipe equipe = findEquipe(equipeId);
+        Projet projet = findProjet(projetId);
+        if (!equipe.getProjets().contains(projet)) {
+            equipe.getProjets().add(projet);
+        }
+        return toResponse(equipeRepository.save(equipe));
+    }
+
+    private Equipe findEquipe(Long id) {
+        return equipeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Equipe not found: " + id));
+    }
+
+    private Entreprise findEntreprise(Long id) {
+        return entrepriseRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Entreprise not found: " + id));
+    }
+
+    private Projet findProjet(Long id) {
+        return projetRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Projet not found: " + id));
+    }
+
+    private static EquipeResponseDto toResponse(Equipe equipe) {
+        EntrepriseReferenceResponseDto entreprise = equipe.getEntreprise() == null
+                ? null
+                : new EntrepriseReferenceResponseDto(
+                        equipe.getEntreprise().getId(),
+                        equipe.getEntreprise().getNom());
+        return new EquipeResponseDto(
+                equipe.getId(),
+                equipe.getNom(),
+                equipe.getSpecialite(),
+                entreprise);
     }
 }

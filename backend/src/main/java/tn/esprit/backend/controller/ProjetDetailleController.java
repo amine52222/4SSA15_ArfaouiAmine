@@ -1,8 +1,11 @@
 package tn.esprit.backend.controller;
 
 import lombok.AllArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.backend.entity.ProjetDetaille;
+import tn.esprit.backend.dto.ProjetDetailleRequestDto;
+import tn.esprit.backend.dto.ProjetDetailleResponseDto;
+import tn.esprit.backend.dto.ProjetDetailleUpdateDto;
 import tn.esprit.backend.service.IProjetDetailleService;
 
 import java.util.List;
@@ -16,12 +19,12 @@ public class ProjetDetailleController {
     IProjetDetailleService projetDetailleService;
 
     @PostMapping("/add")
-    public ProjetDetaille addProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
+    public ProjetDetailleResponseDto addProjetDetaille(@Valid @RequestBody ProjetDetailleRequestDto projetDetaille) {
         return projetDetailleService.addProjetDetaille(projetDetaille);
     }
 
     @PutMapping("/update")
-    public ProjetDetaille updateProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
+    public ProjetDetailleResponseDto updateProjetDetaille(@Valid @RequestBody ProjetDetailleUpdateDto projetDetaille) {
         return projetDetailleService.updateProjetDetaille(projetDetaille);
     }
 
@@ -31,22 +34,22 @@ public class ProjetDetailleController {
     }
 
     @GetMapping("/get/{id}")
-    public ProjetDetaille getProjetDetailleById(@PathVariable Long id) {
+    public ProjetDetailleResponseDto getProjetDetailleById(@PathVariable Long id) {
         return projetDetailleService.getProjetDetailleById(id);
     }
 
     @GetMapping("/all")
-    public List<ProjetDetaille> getAllProjetsDetailles() {
+    public List<ProjetDetailleResponseDto> getAllProjetsDetailles() {
         return projetDetailleService.getAllProjetsDetailles();
     }
 
     @GetMapping("/by-projet/{projetId}")
-    public List<ProjetDetaille> getProjetDetaillesByProjet(@PathVariable Long projetId) {
+    public List<ProjetDetailleResponseDto> getProjetDetaillesByProjet(@PathVariable Long projetId) {
         return projetDetailleService.getProjetDetaillesByProjet(projetId);
     }
 
     @PutMapping("/assign-projet/{projetDetailleId}/{projetId}")
-    public ProjetDetaille assignProjetDetailleToProjet(@PathVariable Long projetDetailleId, @PathVariable Long projetId) {
+    public ProjetDetailleResponseDto assignProjetDetailleToProjet(@PathVariable Long projetDetailleId, @PathVariable Long projetId) {
         return projetDetailleService.assignProjetDetailleToProjet(projetDetailleId, projetId);
     }
 }
