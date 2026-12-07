@@ -31,10 +31,16 @@ pipeline {
                         variable: 'SONAR_TOKEN'
                     )]) {
                         sh '''
+                            test -f target/site/jacoco/jacoco.xml || {
+                                echo "ERROR: JaCoCo coverage report not found!"
+                                exit 1
+                            }
+
                             mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
                               -Dsonar.projectKey=Amine-Arfaoui-backend \
                               -Dsonar.projectName=Amine-Arfaoui-backend \
                               -Dsonar.host.url=http://localhost:9000 \
+                              -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
                               -Dsonar.token="$SONAR_TOKEN"
                         '''
                     }
@@ -96,4 +102,3 @@ pipeline {
         }
     }
 }
-
