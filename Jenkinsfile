@@ -31,11 +31,11 @@ pipeline {
                         variable: 'SONAR_TOKEN'
                     )]) {
                         sh '''
-                            mvn sonar:sonar \
+                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
                               -Dsonar.projectKey=Amine-Arfaoui-backend \
                               -Dsonar.projectName=Amine-Arfaoui-backend \
                               -Dsonar.host.url=http://localhost:9000 \
-                              -Dsonar.token=$SONAR_TOKEN
+                              -Dsonar.token="$SONAR_TOKEN"
                         '''
                     }
                 }
@@ -67,7 +67,7 @@ pipeline {
             }
         }
 
-        stage('Deploy with Docker Compose') {
+        stage('Deploy') {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'dockerhub-credentials',
